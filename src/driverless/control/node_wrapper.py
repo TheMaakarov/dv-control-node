@@ -1,12 +1,12 @@
 # Based on the solution to the issue of not being able to log with different severity levels
 # https://stackoverflow.com/a/78652807
 
-from typing import Callable, overload
+from typing import Callable
 
 from rclpy.impl.rcutils_logger import RcutilsLogger as RosLogger
 from rclpy.node import Node
 
-from .domain.enums import LogLevel
+from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.enums import LogLevel
 
 class NodeAdapter(Node):
     def __init__(self, node_name: str, *args, **kwargs) -> None:

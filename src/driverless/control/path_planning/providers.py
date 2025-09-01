@@ -1,60 +1,44 @@
 import math
-from ..domain.enums import Route
-from ..domain.status import SplinePoint, State
-from ..domain.parameters import AlgorithmParams
-from ..domain.CubicSpline import calc_spline_course
 
-class PathProvider:
+from PythonRobotics.PathPlanning.CubicSpline.cubic_spline_planner import calc_spline_course
+from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.mpc_config import *
+from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control import enums, path_provider, geometry
 
-    def __init__(self):
-        pass
+class FakePathPlanning(path_provider.PathProvider):
     
-    @property
-    def course_tick(self) -> float:
-        return 1.0
-    
-    def get_first_spline_point(self) -> SplinePoint:
-        return None
-
-    def get_next_spline_point(self, car_state: State) -> SplinePoint:
-        return None
-
-class FakePathPlanning(PathProvider):
-    
-    def __init__(self, route: Route, course_tick: float = 1.0):
+    def __init__(self, sim_config: SimulationConfig, path: enums.RouteType, course_tick: float = 1.0):
+        super().__init__(course_tick)
+        self._config = sim_config
+        self._current_index = 0
         self._course_tick = course_tick
         self._route_data = FakePathPlanning._get_route_data(
-            route,
+            path,
             self._course_tick)
         self._current_index = 0
         self._path_length = 0
         if self._route_data is not None:
             self._path_length = len(self._route_data[0])
     
-    @property
-    def course_tick(self):
-        return self._course_tick
-    
-    def get_first_spline_point(self) -> SplinePoint:
+    def get_first_spline_point(self) -> geometry.SplinePoint | None:
         if not self._has_data():
             return None
         
         return self._get_point_at_index(0)
 
-    def get_next_spline_point(self, car_state: State) -> SplinePoint:
+    def get_next_spline_point(self, car_state: geometry.State) -> geometry.SplinePoint | None:
         if not self._has_data() or self._current_index >= self._path_length:
             return None
         
         next_point = self._get_point_at_index(self._current_index)
         distance = math.dist([car_state.x, car_state.y], [next_point.x, next_point.y])
-        if distance > AlgorithmParams.DETECTION_DISTANCE:
+        if distance > self._config.DETECTION_DISTANCE:
             return None
 
         self._current_index += 1
         return next_point
 
     @staticmethod
-    def _get_route_data(route: Route, course_tick: float):
+    def _get_route_data(route: enums.RouteType, course_tick: float):
 
         def _get_straight_course(dl):
             ax = [0.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0]
@@ -103,23 +87,23 @@ class FakePathPlanning(PathProvider):
             return cx, cy, cyaw, ck
 
         match route:
-            case Route.Straight:
+            case enums.RouteType.Straight:
                 return _get_straight_course(course_tick)
-            case Route.Serpent:
+            case enums.RouteType.Serpent:
                 return _get_straight_course2(course_tick)
-            case Route.SerpentRev:
+            case enums.RouteType.SerpentRev:
                 return _get_straight_course3(course_tick)
-            case Route.Forward:
+            case enums.RouteType.Forward:
                 return _get_forward_course(course_tick)
-            case Route.SwitchBack:
+            case enums.RouteType.SwitchBack:
                 return _get_switch_back_course(course_tick)
         return None
     
-    def _get_point_at_index(self, index: int) -> SplinePoint:
+    def _get_point_at_index(self, index: int) -> geometry.SplinePoint:
         cx, cy, cyaw, ck = self._route_data
         x, y, yaw, k = cx[index], cy[index], cyaw[index], ck[index]
         is_final = index == self._path_length - 1
-        return SplinePoint(x, y, yaw, k, is_final)
+        return geometry.SplinePoint(x, y, yaw, k)
     
     def _has_data(self) -> bool:
         return self._route_data is not None and self._path_length > 0
