@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-local force=0
+force=0
 
 # Verificar si el directorio actual parece ser un workspace de ROS2
 if [[ ! -d "src" ]]; then

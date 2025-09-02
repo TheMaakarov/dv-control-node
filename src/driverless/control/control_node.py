@@ -1,27 +1,37 @@
 import rclpy
 from typing import Optional
+from dataclasses import dataclass
 
 from driverless_msgs.msg import Actuation
 
 from . import configuration
 from .node_wrapper import NodeAdapter as Node
 from .path_planning.providers import FakePathPlanning
-from .domain.parameters import NodeParameters, TopicNames
 
 from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.mpc_config import *
-from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.enums import LogLevel, RouteType
+from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.enums import LogLevel
 from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.mpc_controller import MPCController
 from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.geometry import State
 
+@dataclass
+class TopicNames:
+    SUBSCRIBER_ACTUATION = 'actuation_node_subscriber'
+    PUBLISHER_CONTROL = 'control_node_publisher'
+
+@dataclass
+class NodeParameters:
+    SPIN_PERIOD = 0.05 # [s]
+
 class ControlNode(Node):
 
-    def __init__(self, mpc_controller: MPCController):
+    def __init__(self, mpc_config: MpcConfig, mpc_controller: MPCController):
         super().__init__(TopicNames.PUBLISHER_CONTROL)
         self.log("Initialized.")
         self._publisher = self.create_publisher(Actuation, TopicNames.SUBSCRIBER_ACTUATION, 10)
         self.log("Publisher created.")
         timer_period = NodeParameters.SPIN_PERIOD
         
+        self._mpc_config = mpc_config
         self._mpc = mpc_controller
         self._mpc.bind_log_action(self.log)
         self.log("Launching timer.")
@@ -46,7 +56,6 @@ class ControlNode(Node):
             self._mpc_config.vehicle.MAX_STEER,
             1.0)
         
-        self.log(f'Publishing message: {actuation_msg}')
         self._publish(actuation_msg)
 
     def halt_and_show_stats(self):
@@ -98,7 +107,7 @@ def main(args=None):
     mpc_controller = MPCController(
         configuration.mpc_config, path_provider)
     
-    node = ControlNode(mpc_controller)
+    node = ControlNode(configuration.mpc_config, mpc_controller)
     
     try:
         rclpy.spin(node)
