@@ -3,7 +3,7 @@ import numpy as np
 from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.enums import RouteType
 from PythonRobotics.PathTracking.model_predictive_speed_and_steer_control.mpc_config import *
 
-route_type = RouteType.SwitchBack
+route_type = RouteType.Straight
 
 mpc_config = MpcConfig(
     algorithm=AlgorithmConfig(

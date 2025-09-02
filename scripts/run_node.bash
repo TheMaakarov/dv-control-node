@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WKSP_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+WKSP_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [ -f "$WKSP_ROOT/install/setup.bash" ]; then
     source "$WKSP_ROOT/install/setup.bash"
 fi
